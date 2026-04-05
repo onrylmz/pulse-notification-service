@@ -1,0 +1,235 @@
+basePath: /
+definitions:
+  domain.Channel:
+    enum:
+    - email
+    - sms
+    - push
+    type: string
+    x-enum-varnames:
+    - ChannelEmail
+    - ChannelSMS
+    - ChannelPush
+  domain.CreateRequest:
+    properties:
+      channel:
+        $ref: '#/definitions/domain.Channel'
+      content:
+        type: string
+      idempotency_key:
+        type: string
+      max_retries:
+        type: integer
+      priority:
+        $ref: '#/definitions/domain.Priority'
+      recipient:
+        type: string
+      subject:
+        type: string
+    type: object
+  domain.Notification:
+    properties:
+      attempts:
+        type: integer
+      batchID:
+        type: string
+      channel:
+        $ref: '#/definitions/domain.Channel'
+      content:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      idempotencyKey:
+        type: string
+      lastError:
+        type: string
+      maxRetries:
+        type: integer
+      priority:
+        $ref: '#/definitions/domain.Priority'
+      providerMessageID:
+        type: string
+      recipient:
+        type: string
+      status:
+        $ref: '#/definitions/domain.Status'
+      subject:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  domain.Priority:
+    enum:
+    - high
+    - normal
+    - low
+    type: string
+    x-enum-varnames:
+    - PriorityHigh
+    - PriorityNormal
+    - PriorityLow
+  domain.Status:
+    enum:
+    - pending
+    - queued
+    - sending
+    - sent
+    - failed
+    - cancelled
+    type: string
+    x-enum-varnames:
+    - StatusPending
+    - StatusQueued
+    - StatusSending
+    - StatusSent
+    - StatusFailed
+    - StatusCancelled
+host: localhost:8080
+info:
+  contact: {}
+  description: Event-driven notification system with multi-channel delivery.
+  title: Pulse Notification Service
+  version: "1.0"
+paths:
+  /api/v1/notifications:
+    get:
+      description: List notifications with filtering and pagination
+      parameters:
+      - description: Filter by status
+        in: query
+        name: status
+        type: string
+      - description: Filter by channel
+        in: query
+        name: channel
+        type: string
+      - description: Filter from date (RFC3339)
+        in: query
+        name: from
+        type: string
+      - description: Filter to date (RFC3339)
+        in: query
+        name: to
+        type: string
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Items per page
+        in: query
+        name: per_page
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+      summary: List notifications
+      tags:
+      - notifications
+    post:
+      consumes:
+      - application/json
+      description: Create a single notification or a batch (up to 1000)
+      parameters:
+      - description: Notification request (or array of)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/domain.CreateRequest'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create notification(s)
+      tags:
+      - notifications
+  /api/v1/notifications/{id}:
+    delete:
+      description: Cancel a pending notification
+      parameters:
+      - description: Notification ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Cancel notification
+      tags:
+      - notifications
+    get:
+      description: Get a notification by ID
+      parameters:
+      - description: Notification ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Notification'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get notification
+      tags:
+      - notifications
+  /api/v1/notifications/batch/{batchID}:
+    get:
+      description: Get all notifications in a batch
+      parameters:
+      - description: Batch ID
+        in: path
+        name: batchID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Notification'
+            type: array
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get batch
+      tags:
+      - notifications
+swagger: "2.0"
